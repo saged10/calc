@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Failed-login rate monitor</title>
+<meta name="claude:search" content="A calculus mini-project site about cybersecurity. A plum-coloured field of password dots shows a simulated failed-login index growing over seven minutes; drag across it to see the tangent slope and the green, amber or red alarm level. Links to a monitor tool, a calculus walkthrough, attack patterns, noisy logs and a quiz.">
+<meta name="description" content="A calculus mini-project site about cybersecurity. A plum-coloured field of password dots shows a simulated failed-login index growing over seven minutes; drag across it to see the tangent slope and the green, amber or red alarm level. Links to a monitor tool, a calculus walkthrough, attack patterns, noisy logs and a quiz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2333194f'/%3E%3Ccircle cx='8' cy='16' r='3' fill='%232f9e68'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb42e'/%3E%3Ccircle cx='24' cy='16' r='3' fill='%23e5384f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><svg width="62" height="30" viewBox="0 0 62 30" aria-hidden="true"><rect x="1" y="1" width="60" height="28" rx="7" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#5fd09a"/><circle cx="31" cy="15" r="5" fill="#ffb42e"/><circle cx="46" cy="15" r="5" fill="#ff6175"/></svg><span>Failed-login rate monitor</span></a>
+<button class="burger" type="button" aria-expanded="false">Menu</button>
+<nav aria-label="Pages"><a href="index.html" aria-current="page">Home</a><a href="monitor.html">Monitor</a><a href="calculus.html">Calculus</a><a href="patterns.html">Attack patterns</a><a href="logs.html">Noisy logs</a><a href="challenge.html">Challenge</a><a href="team.html">Team</a></nav>
+</div></header>
+<main>
+<style>
+.hero{position:relative;padding:0;overflow:hidden}
+.hero canvas{display:block;width:100%;height:min(74vh,660px);min-height:560px;touch-action:pan-y;cursor:ew-resize}
+.hero .say{position:absolute;inset:0 auto auto 0;padding:clamp(28px,4vw,56px) max(5vw,18px);width:min(760px,62%);pointer-events:none}
+.hero .say>*{pointer-events:auto}
+.read{display:flex;flex-wrap:wrap;gap:10px 34px;margin:26px 0 22px}
+.read div{color:var(--on-plum-2);font-size:.96rem} .read b{display:block;color:#fff;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.1;font-weight:750;font-variant-numeric:tabular-nums}
+.read .green{color:#74dba8}.read .amber{color:#ffbf4d}.read .red{color:#ff8391}
+.hint{padding:10px max(5vw,18px) 22px;color:var(--on-plum-2);font-size:.94rem}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px);margin-top:34px}
+.three svg{width:100%;height:auto;display:block;margin-bottom:14px} .three p{margin-top:6px}
+.go{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,72px);margin-top:26px}
+.go a{display:block;text-decoration:none;padding:22px 0;border-top:1.5px solid var(--line)} .go h3{font-size:1.5rem} .go a:hover h3{text-decoration:underline;text-decoration-thickness:2px} .go p{color:var(--soft);margin-top:4px}
+@media(max-width:860px){.hero .say{position:static;width:auto;padding-bottom:0}.hero canvas{height:340px;min-height:0}.three{grid-template-columns:minmax(0,1fr);max-width:420px}.go{grid-template-columns:minmax(0,1fr)}.read{gap:8px 26px;margin:20px 0 18px}}
+</style>
+<section class="hero plum">
+  <div class="say">
+    <h1>Failed-Login Activity Rate Monitor</h1>
+    <p class="lead">Each dot is one unit of failed-login activity in a simulated attack. The height is how bad it is now. The slope is how fast it is getting worse.</p>
+    <div class="read" aria-live="off">
+      <div><b id="hx">3.0</b>minute <span class="math"><i>x</i></span></div>
+      <div><b id="hf">15.50</b>index <span class="math"><i>f</i>(<i>x</i>)</span></div>
+      <div><b id="hr">5.00</b>per minute <span class="math"><i>f</i>′(<i>x</i>)</span></div>
+      <div><b id="hl" class="amber">Amber</b>alarm level</div>
+    </div>
+    <div class="row"><button class="btn" id="play" type="button">Play the 7 minutes</button><button class="ghost" id="snd" type="button">Sound off</button></div>
+  </div>
+  <canvas id="field" role="img" aria-label="Columns of password dots that form the curve f(x) = 0.5x² + 2x + 5 from minute 0 to minute 7, coloured green, amber and red by rate of change"></canvas>
+  <p class="hint">Drag across the dots to move the minute. With sound on, you hear one click per dot, so a faster rhythm is a larger derivative.</p>
+</section>
+
+<section class="band blush"><div class="in">
+  <h2>The same curve, three different answers</h2>
+  <p class="lead">The model is <span class="math"><i>f</i>(<i>x</i>) = 0.5<i>x</i><sup>2</sup> + 2<i>x</i> + 5</span>, so its rate of change is <span class="math"><i>f</i>′(<i>x</i>) = <i>x</i> + 2</span>. The monitor turns amber when the rate reaches 5 and red when it reaches 8.</p>
+  <div class="three" id="three"></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Where to go</h2>
+  <div class="go">
+    <a href="monitor.html"><h3>Monitor</h3><p>Type any function, set the two thresholds, and read the index, the rate, the alarm and the critical points.</p></a>
+    <a href="calculus.html"><h3>Calculus</h3><p>Shrink a secant into a tangent, then follow the project’s numbers step by step.</p></a>
+    <a href="patterns.html"><h3>Attack patterns</h3><p>Five shapes of login trouble, and which alarm sees each one first: the count or the slope.</p></a>
+    <a href="logs.html"><h3>Noisy logs</h3><p>A real log has counts and no formula. Estimate the derivative from them and see what noise does.</p></a>
+    <a href="challenge.html"><h3>Challenge</h3><p>Eight questions with new numbers every time, each with a worked solution.</p></a>
+    <a href="team.html"><h3>Team</h3><p>Who made it, what the model assumes, and where it stops being true.</p></a>
+  </div>
+</div></section>
+</main>
+<footer class="foot"><div class="in"><span>All values are simulated educational data. They do not represent a real attack, and this is not a production IDS.</span><a class="next" href="monitor.html">Next: Monitor</a></div></footer>
+<script src="js/engine.js"></script>
+<script src="js/site.js"></script>
+<script>
+{
+const { $, n2, clamp, LEVEL, Click, soundButton, player, onResize } = Site;
+const M = Calc.compile('0.5*x^2 + 2*x + 5'), lv = x => Calc.level(M.d1(x), 5, 8);
+const COL = { green:'#5fd09a', amber:'#ffb42e', red:'#ff6175' };
+const cv = $('#field'), g = cv.getContext('2d');
+let x = 3, W = 0, H = 0;
+const TOP = 47, GX = () => Math.max(18, W * .05), X = t => GX() + t / 7 * (W - 2 * GX()), Y = v => H - 34 - v / TOP * (H - 44);
+function draw() {
+  const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const cell = (H - 44) / TOP, n = Math.round((W - 2 * GX()) / Math.max(cell * 1.15, 9)), r = Math.min(cell, (W - 2 * GX()) / n) * .37;
+  for (let i = 0; i <= n; i++) {
+    const t = 7 * i / n, past = t <= x + 1e-6, c = COL[lv(t)], k = Math.floor(M.f(t));
+    g.fillStyle = past ? c : '#5d3c82'; g.beginPath();
+    for (let j = 0; j < k; j++) { const cx = X(t), cy = Y(j + .5); g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 7); }
+    g.fill();
+  }
+  const s = M.d1(x), y = M.f(x), dx = W < 700 ? 1.5 : 1.25, p = t => [X(t), Y(y + s * (t - x))];
+  g.lineCap = 'round';
+  for (const [w, c] of [[9, '#33194f'], [4, '#fff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(...p(Math.max(-.2, x - dx))); g.lineTo(...p(Math.min(7.2, x + dx))); g.stroke(); }
+  g.fillStyle = '#33194f'; g.beginPath(); g.arc(X(x), Y(y), 13, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(X(x), Y(y), 9, 0, 7); g.fill();
+  g.fillStyle = '#dccbea'; g.font = '600 14px "Rethink Sans",sans-serif'; g.textAlign = 'center';
+  for (let m = 0; m <= 7; m++) g.fillText(m, X(m), H - 10);
+}
+function set(v) {
+  x = clamp(v, 0, 7); const l = lv(x);
+  $('#hx').textContent = x.toFixed(1); $('#hf').textContent = n2(M.f(x)); $('#hr').textContent = n2(M.d1(x));
+  $('#hl').textContent = LEVEL[l]; $('#hl').className = l; draw();
+}
+cv._x = c => { const r = cv.getBoundingClientRect(); return (c - r.left - GX()) / (W - 2 * GX()) * 7; };
+const pl = player({ get:() => x, set, range:() => [0, 7], f:M.f, level:lv, button:$('#play') });
+Site.scrub(cv, v => { pl.stop(); set(v); });
+soundButton($('#snd')); onResize(cv, draw); set(3);
+if (document.fonts) document.fonts.ready.then(draw);
+
+$('#three').innerHTML = [[0, 'It starts at 5 and adds about 2 a minute. Nothing to do yet.'], [3, 'The index has tripled, and the slope has just reached the amber line.'], [6, 'The index is 35 and climbing 8 a minute, which is the red line.']].map(([t, say]) => {
+  const l = lv(t), px = a => 10 + a / 7 * 300, py = b => 170 - b / 46 * 160, S = M.d1(t), q = t - 1.6, w = t + 1.6, bar = { green:'var(--green)', amber:'var(--amber)', red:'var(--red)' }[l];
+  let d = ''; for (let i = 0; i <= 60; i++) d += (i ? 'L' : 'M') + px(i * 7 / 60).toFixed(1) + ' ' + py(M.f(i * 7 / 60)).toFixed(1);
+  return '<div><svg viewBox="0 0 320 180" role="img" aria-label="Tangent at minute ' + t + '"><path d="' + d + 'L310 170L10 170Z" fill="var(--bg)"/><path d="' + d + '" fill="none" stroke="var(--f)" stroke-width="3"/><line x1="' + px(q) + '" y1="' + py(M.f(t) + S * (q - t)) + '" x2="' + px(w) + '" y2="' + py(M.f(t) + S * (w - t)) + '" stroke="' + bar + '" stroke-width="6" stroke-linecap="round"/><circle cx="' + px(t) + '" cy="' + py(M.f(t)) + '" r="7" fill="var(--f)"/></svg><h3>Minute ' + t + ', slope ' + S + ' <span style="margin-left:8px" class="lv ' + l + '">' + LEVEL[l] + '</span></h3><p class="soft">' + say + '</p></div>';
+}).join('');
+}
+</script>
+</body>
+</html>
