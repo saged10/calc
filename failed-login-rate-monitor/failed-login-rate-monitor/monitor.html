@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login rate monitor</title>
+<meta name="claude:search" content="An interactive calculus tool. Type a function of x, set amber and red thresholds, and drag along linked charts of f, its first derivative and its second derivative. It shows the tangent, alarm level, average rate, critical points, minimum and maximum and a table of values. White and plum, a kind of derivative calculator or graphing lab.">
+<meta name="description" content="An interactive calculus tool. Type a function of x, set amber and red thresholds, and drag along linked charts of f, its first derivative and its second derivative. It shows the tangent, alarm level, average rate, critical points, minimum and maximum and a table of values. White and plum, a kind of derivative calculator or graphing lab.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2333194f'/%3E%3Ccircle cx='8' cy='16' r='3' fill='%232f9e68'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb42e'/%3E%3Ccircle cx='24' cy='16' r='3' fill='%23e5384f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top"><div class="in">
+<a class="brand" href="index.html"><svg width="62" height="30" viewBox="0 0 62 30" aria-hidden="true"><rect x="1" y="1" width="60" height="28" rx="7" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#5fd09a"/><circle cx="31" cy="15" r="5" fill="#ffb42e"/><circle cx="46" cy="15" r="5" fill="#ff6175"/></svg><span>Failed-login rate monitor</span></a>
+<button class="burger" type="button" aria-expanded="false">Menu</button>
+<nav aria-label="Pages"><a href="index.html">Home</a><a href="monitor.html" aria-current="page">Monitor</a><a href="calculus.html">Calculus</a><a href="patterns.html">Attack patterns</a><a href="logs.html">Noisy logs</a><a href="challenge.html">Challenge</a><a href="team.html">Team</a></nav>
+</div></header>
+<main>
+<style>
+.fnrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:18px;max-width:820px}
+.fnrow .w{display:flex;align-items:center;gap:10px} .fnrow .math{flex:none;font-size:1.35rem}
+.plum .err{color:#ff9aa7}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px} .chips button{min-height:44px;padding:0 15px;font-size:.96rem;font-weight:600;background:var(--plum-2);color:#fff} .chips button[aria-pressed=true]{background:#f2b6c4;color:#33194f}
+.state{padding:20px max(5vw,18px);color:#fff;background:#19724a;transition:background .25s} .state.amber{background:#ffb42e;color:#2b1400} .state.red{background:#c4213a} .state.none{background:#634f78}
+.state .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 28px;align-items:center} .state b{font-size:clamp(2rem,5vw,3.2rem);line-height:1;font-weight:800;letter-spacing:-.02em} .state p{font-size:1.08rem;max-width:75ch;line-height:1.4}
+.lab2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:clamp(24px,4vw,56px)}
+.ph{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:20px 0 2px;font-weight:650} .ph:first-child{margin-top:0} .ph .num{font-size:1.25rem;white-space:nowrap;flex:none}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-bottom:24px} .kv div{font-size:.94rem;color:var(--soft);line-height:1.35} .kv b{display:block;font-size:2rem;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:750}
+.set{border-top:1.5px solid var(--line);padding-top:18px;margin-top:18px} .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(28px,5vw,72px);margin-top:26px} .facts h3{margin-bottom:10px} .facts .math{font-size:1.22rem;padding:4px 0;white-space:nowrap}
+.facts li{margin:6px 0} .facts ul{margin:0;padding-left:1.1em}
+@media(max-width:900px){.lab2{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.state .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="plum" style="padding:clamp(22px,3vw,40px) max(5vw,18px) 26px"><div class="in">
+  <h1>Monitor</h1>
+  <form class="fnrow" id="form">
+    <div class="w"><label class="math" for="fn" style="margin:0;font-weight:400"><i>f</i>(<i>x</i>) =</label><input type="text" id="fn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="fhint"></div>
+    <button class="btn" type="submit">Apply</button>
+  </form>
+  <p id="ferr" class="err" role="alert" hidden></p>
+  <div class="chips" id="chips"></div>
+  <p class="small" id="fhint" style="margin-top:12px">You can use + − * / ^ ( ), x, pi, e, and sin cos tan exp ln log sqrt abs.</p>
+</div></section>
+<section class="state" id="state" aria-live="polite"><div class="in"><b id="sname">Amber</b><p id="ssay"></p></div></section>
+<section class="band" style="padding-top:34px"><div class="in lab2">
+  <div>
+    <div class="ph"><span><span class="math"><i>f</i>(<i>x</i>)</span> activity index, with its tangent</span><span class="num" id="p0"></span></div><svg class="plot" id="c0" role="img" aria-label="Chart of f with the tangent at the chosen minute"></svg>
+    <div class="ph"><span><span class="math"><i>f</i>′(<i>x</i>)</span> rate of change, with the alarm zones</span><span class="num" id="p1"></span></div><svg class="plot" id="c1" role="img" aria-label="Chart of the first derivative over green, amber and red zones"></svg>
+    <div class="ph"><span><span class="math"><i>f</i>″(<i>x</i>)</span> acceleration</span><span class="num" id="p2"></span></div><svg class="plot" id="c2" role="img" aria-label="Chart of the second derivative"></svg>
+  </div>
+  <div>
+    <div class="kv" id="kv"></div>
+    <label class="slab" for="x"><span>Minute <span class="math"><i>x</i></span></span><output id="xo"></output></label>
+    <input type="range" id="x" step="any">
+    <label class="slab" for="x2"><span>Compare with minute <span class="math"><i>x</i><sub>2</sub></span></span><output id="x2o"></output></label>
+    <input type="range" id="x2" step="any" style="--c:var(--f)">
+    <div class="row" style="margin-top:8px"><button class="btn" id="play" type="button"></button><button class="ghost" id="snd" type="button">Sound off</button></div>
+    <div class="set"><div class="two">
+      <div><label for="amber">Amber from</label><input type="number" id="amber" step="0.5" inputmode="decimal"></div>
+      <div><label for="red">Red from</label><input type="number" id="red" step="0.5" inputmode="decimal"></div>
+      <div><label for="lo">Start minute</label><input type="number" id="lo" step="0.5" inputmode="decimal"></div>
+      <div><label for="hi">End minute</label><input type="number" id="hi" step="0.5" inputmode="decimal"></div>
+    </div><p id="serr" class="err" role="alert" hidden></p>
+    <div class="row" style="margin-top:16px"><button class="ghost" id="reset" type="button">Reset to the project</button><button class="ghost" id="copy" type="button">Copy the results</button></div></div>
+  </div>
+</div></section>
+<section class="band blush"><div class="in">
+  <h2>Analysis</h2>
+  <div class="facts">
+    <div><h3>Derivatives</h3><div class="scroll" tabindex="0" role="group" aria-label="Formulas" id="forms"></div></div>
+    <div><h3>Critical points, where <span class="math" style="font-size:1.1em;padding:0"><i>f</i>′(<i>x</i>) = 0</span></h3><div id="crit"></div></div>
+    <div><h3 id="exh"></h3><div id="ext"></div></div>
+    <div><h3 id="avh"></h3><div id="avg"></div></div>
+  </div>
+</div></section>
+<section class="band"><div class="in">
+  <h2>Table of values</h2>
+  <p class="lead" style="margin-bottom:18px">Simulated sample data. Tap a row to move the monitor to that minute.</p>
+  <table><thead><tr><th>Minute</th><th class="r">f(x)</th><th class="r">f′(x)</th><th style="padding-left:22px">Level</th></tr></thead><tbody id="tb"></tbody></table>
+</div></section>
+</main>
+<footer class="foot"><div class="in"><span>All values are simulated educational data. They do not represent a real attack, and this is not a production IDS.</span><a class="next" href="calculus.html">Next: Calculus</a></div></footer>
+<script src="js/engine.js"></script>
+<script src="js/site.js"></script>
+<script>
+{
+const { $, n2, nx, clamp, LEVEL, PATTERNS, soundButton, player, plot, yRange, scrub, onResize, store, dot } = Site;
+const DEF = { fn:PATTERNS[0].src, lo:0, hi:7, x:3, x2:6, amber:5, red:8 };
+let S = Object.assign({}, DEF, store.get('monitor', {})), F, good = true, C = {};
+const want = PATTERNS.find(p => '#' + p.id === location.hash); if (want) S = Object.assign({}, DEF, { fn:want.src });
+const numOf = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : NaN; };
+const lev = x => good ? Calc.level(F.d1(x), S.amber, S.red) : 'none';
+const TXT = t => '<span class="math"><i>x</i> = ' + nx(t) + '</span>';
+
+function apply(src) {
+  try {
+    const c = Calc.compile(src); let any = false;
+    for (let i = 0; i <= 200; i++) if (isFinite(c.f(S.lo + (S.hi - S.lo) * i / 200))) any = true;
+    if (!any) throw new Error('This function has no real value between minute ' + nx(S.lo) + ' and minute ' + nx(S.hi) + '.');
+    F = c; S.fn = src; $('#ferr').hidden = true; return true;
+  } catch (e) { $('#ferr').textContent = e.message; $('#ferr').hidden = false; return false; }
+}
+/* everything that depends on the function, range or thresholds but not on x */
+function prepare() {
+  const { lo, hi } = S, pad = Math.max(2, (hi - lo) * .1);
+  const r = Calc.roots(F.d1, lo - pad, hi + pad);
+  C.flat = r.flat; C.crit = r.list; C.inside = r.list.filter(c => c >= lo - 1e-9 && c <= hi + 1e-9);
+  C.ex = Calc.extremes(F.f, C.inside, lo, hi);
+  C.redAt = good ? Calc.firstAtLeast(F.d1, S.red, lo, hi) : null;
+  C.y0 = yRange([F.f], lo, hi); C.y1 = yRange([F.d1], lo, hi, good ? [S.amber, S.red * 1.08] : []); C.y2 = yRange([F.d2], lo, hi, [0]);
+  $('#forms').innerHTML = [['<i>f</i>(<i>x</i>)', F.h0], ['<i>f</i>′(<i>x</i>)', F.h1], ['<i>f</i>″(<i>x</i>)', F.h2]].map(a => '<div class="math">' + a[0] + ' = ' + a[1] + '</div>').join('');
+  const kind = c => { const v = F.d2(c); return !isFinite(v) || Math.abs(v) < 1e-6 ? 'second derivative test is inconclusive' : v > 0 ? 'local minimum' : 'local maximum'; };
+  const list = C.crit.slice().sort((a, b) => Math.abs(a - (lo + hi) / 2) - Math.abs(b - (lo + hi) / 2)).slice(0, 5).sort((a, b) => a - b);
+  $('#crit').innerHTML = C.flat ? '<p>The function is constant, so the rate is zero everywhere.</p>' : list.length ? '<ul>' + list.map(c => '<li><b class="num">x = ' + n2(c) + '</b>, f = ' + n2(F.f(c)) + ', ' + kind(c) + (C.inside.includes(c) ? '' : ' <span class="soft">(outside the monitored minutes)</span>') + '</li>').join('') + '</ul>' + (C.crit.length > 5 ? '<p class="soft small">Showing the 5 nearest the middle, out of ' + C.crit.length + '.</p>' : '') : '<p>None in or near the monitored minutes. The rate is never zero there.</p>';
+  $('#exh').textContent = 'Smallest and largest index, minute ' + nx(lo) + ' to ' + nx(hi);
+  $('#ext').innerHTML = C.ex.lo ? '<ul><li>Smallest: <b class="num">' + n2(C.ex.lo.v) + '</b> at minute ' + nx(C.ex.lo.x) + '</li><li>Largest: <b class="num">' + n2(C.ex.hi.v) + '</b> at minute ' + nx(C.ex.hi.x) + '</li></ul>' + (C.ex.gaps || C.ex.hi.v - C.ex.lo.v > 1e5 ? '<p class="soft small">The function is undefined or unbounded somewhere here, so these are only the values that were sampled.</p>' : '') : '<p>No values in this range.</p>';
+  $('#chips').innerHTML = PATTERNS.map(p => '<button type="button" data-id="' + p.id + '" aria-pressed="' + (p.src === S.fn) + '">' + p.name + '</button>').join('');
+  for (const id of ['#x', '#x2']) { $(id).min = lo; $(id).max = hi; }
+  S.x = clamp(S.x, lo, hi); S.x2 = clamp(S.x2, lo, hi); pl.label();
+}
+function say() {
+  if (!good) return 'The amber threshold has to be lower than the red one. Fix the two numbers to get an alarm level.';
+  const r = F.d1(S.x), l = lev(S.x), a = F.d2(S.x);
+  if (l === 'none') return 'The rate is not defined at minute ' + nx(S.x) + '. Move to another minute.';
+  let s = r > 1e-9 ? 'The index is climbing ' + n2(r) + ' a minute' : r < -1e-9 ? 'The index is falling ' + n2(-r) + ' a minute' : 'The index is level for the moment';
+  if (isFinite(a) && Math.abs(r) > 1e-9) s += Math.abs(a) < 1e-9 ? (Math.abs(F.d2(S.x + .01)) < 1e-9 ? ' at a steady rate' : '') : (a > 0) === (r > 0) ? ', and the change is speeding up' : ', and the change is slowing down';
+  s += '. ';
+  const next = t => Calc.firstAtLeast(F.d1, t, S.x, S.hi);
+  if (l === 'red') s += 'That is at or above the red line of ' + nx(S.red) + '.';
+  else { const t = next(S.red), u = l === 'green' ? next(S.amber) : null;
+    if (u !== null) s += 'Amber comes at minute ' + n2(u) + '. ';
+    s += t !== null ? 'Red comes at minute ' + n2(t) + ', ' + n2(t - S.x) + ' minutes from here.' : 'It does not reach red before minute ' + nx(S.hi) + '.'; }
+  return s;
+}
+function paint() {
+  const { lo, hi, x, x2 } = S, y = F.f(x), r = F.d1(x), l = lev(x), X = [lo, hi], w = innerWidth < 600;
+  $('#state').className = 'state ' + l; $('#sname').textContent = good ? LEVEL[l] : 'Check thresholds'; $('#ssay').textContent = say();
+  $('#p0').textContent = n2(y); $('#p1').textContent = n2(r) + ' / min'; $('#p2').textContent = n2(F.d2(x));
+  $('#x').value = x; $('#x2').value = x2; $('#xo').textContent = n2(x); $('#x2o').textContent = n2(x2);
+  const same = Math.abs(x2 - x) < 1e-9, avg = same ? NaN : (F.f(x2) - y) / (x2 - x);
+  $('#kv').innerHTML = [[n2(y), 'index now'], [n2(r), 'rate now, per minute'], [n2(F.d1(x2)), 'rate at minute ' + nx(x2)], [C.redAt === null ? 'Never' : n2(C.redAt), C.redAt === null ? 'red is not reached in this range' : 'first minute at red']].map(a => '<div><b>' + a[0] + '</b>' + a[1] + '</div>').join('');
+  $('#avh').textContent = 'Average rate, minute ' + nx(x) + ' to ' + nx(x2);
+  $('#avg').innerHTML = same ? '<p>Move the second minute away from the first to get an average.</p>' : '<p class="math scroll" style="white-space:nowrap">(' + n2(F.f(x2)) + ' − ' + (y < 0 ? '(' + n2(y) + ')' : n2(y)) + ') / (' + nx(x2) + ' − ' + (x < 0 ? '(' + nx(x) + ')' : nx(x)) + ') = <b>' + n2(avg) + '</b></p><p class="soft">This is the slope of the straight line joining the two moments.</p>';
+  const guide = (px, H) => '<line x1="' + px(x) + '" x2="' + px(x) + '" y1="0" y2="' + H + '" stroke="var(--soft)" stroke-dasharray="3 5"/>';
+  plot($('#c0'), { h:w ? 250 : 330, x:X, y:C.y0, curves:[{ f:F.f, color:'var(--f)', w:3.5 }],
+    under:(px, py, W, H) => guide(px, H),
+    over:(px, py, W, H) => {
+      if (!isFinite(y) || !isFinite(r)) return '';
+      const half = (hi - lo) * .3, ta = x - half, tb = x + half, T = t => py(y + r * (t - x)), col = { green:'var(--green)', amber:'var(--amber)', red:'var(--red)', none:'var(--soft)' }[l];
+      let s = '<svg x="42" y="0" width="' + (W - 56) + '" height="' + (H - 12) + '" viewBox="42 0 ' + (W - 56) + ' ' + (H - 12) + '"><line x1="' + px(ta) + '" y1="' + T(ta) + '" x2="' + px(tb) + '" y2="' + T(tb) + '" stroke="' + col + '" stroke-width="5" stroke-linecap="round"/>';
+      const run = (hi - lo) / 7, dir = x + run > hi ? -1 : 1, bx = x + dir * run;
+      if (Math.abs(T(bx) - py(y)) > 12) s += '<path d="M' + px(x) + ' ' + py(y) + 'H' + px(bx) + 'V' + T(bx) + '" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+      s += '</svg>' + C.inside.map(c => '<circle cx="' + px(c) + '" cy="' + py(F.f(c)) + '" r="6" fill="var(--bg)" stroke="var(--f)" stroke-width="2.5"/>').join('');
+      if (isFinite(F.f(x2))) s += dot(px(x2), py(F.f(x2)), 'var(--soft)', 7);
+      return s + dot(px(x), py(y), col, 10);
+    } });
+  const top = C.y1[1], bot = C.y1[0];
+  plot($('#c1'), { h:w ? 190 : 230, x:X, y:C.y1, curves:[{ f:F.d1, color:'var(--d1)', w:3.5 }],
+    bands:good ? [{ from:bot, to:S.amber, color:'var(--green)' }, { from:S.amber, to:S.red, color:'var(--amber)' }, { from:S.red, to:top, color:'var(--red)' }] : [],
+    under:(px, py, W, H) => guide(px, H), over:(px, py) => (isFinite(r) ? dot(px(x), py(r), 'var(--d1)', 8) : '') });
+  plot($('#c2'), { h:w ? 150 : 160, xlab:true, x:X, y:C.y2, curves:[{ f:F.d2, color:'var(--d2)', w:3.5 }], under:(px, py, W, H) => guide(px, H), over:(px, py) => (isFinite(F.d2(x)) ? dot(px(x), py(F.d2(x)), 'var(--d2)', 7) : '') });
+  const n = 7, st = (hi - lo) / n;
+  $('#tb').innerHTML = Array.from({ length:n + 1 }, (_, i) => { const t = lo + st * i, k = lev(t); return '<tr data-x="' + t + '" style="cursor:pointer"' + (Math.abs(t - x) < st * .12 ? ' class="on"' : '') + '><td>' + nx(t) + '</td><td class="r">' + n2(F.f(t)) + '</td><td class="r">' + n2(F.d1(t)) + '</td><td style="padding-left:22px"><span class="lv ' + k + '">' + LEVEL[k] + '</span></td></tr>'; }).join('');
+  if (!pl.playing) store.set('monitor', S);
+}
+const setX = v => { S.x = clamp(v, S.lo, S.hi); paint(); };
+const pl = player({ get:() => S.x, set:setX, range:() => [S.lo, S.hi], f:x => F.f(x), level:lev, button:$('#play') });
+const fill = () => { $('#fn').value = S.fn; for (const k of ['amber', 'red', 'lo', 'hi']) $('#' + k).value = S[k]; };
+const all = () => { prepare(); paint(); };
+function settings() {
+  const a = numOf('#amber'), r = numOf('#red'), lo = numOf('#lo'), hi = numOf('#hi'); let e = '';
+  good = a < r; if (good) { S.amber = a; S.red = r; } else e = 'Amber has to be lower than red.';
+  if (lo < hi) { S.lo = lo; S.hi = hi; } else e = 'The start minute has to be before the end minute. Still using ' + nx(S.lo) + ' to ' + nx(S.hi) + '.';
+  $('#serr').textContent = e; $('#serr').hidden = !e; pl.stop(); all();
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); pl.stop(); if (apply($('#fn').value)) all(); });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pl.stop(); const id = b.dataset.id; $('#fn').value = PATTERNS.find(p => p.id === id).src; if (apply($('#fn').value)) all(); $('#chips [data-id=' + id + ']').focus(); });
+for (const k of ['amber', 'red', 'lo', 'hi']) $('#' + k).addEventListener('change', settings);
+$('#x').addEventListener('input', e => { pl.stop(); setX(+e.target.value); });
+$('#x2').addEventListener('input', e => { S.x2 = +e.target.value; paint(); });
+for (const id of ['#c0', '#c1', '#c2']) scrub($(id), v => { pl.stop(); setX(v); });
+$('#tb').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) { pl.stop(); setX(+t.dataset.x); } });
+$('#reset').addEventListener('click', () => { pl.stop(); S = Object.assign({}, DEF); good = true; $('#serr').hidden = true; fill(); apply(S.fn); all(); });
+$('#copy').addEventListener('click', async e => {
+  const b = e.currentTarget, t = ['f(x) = ' + S.fn, 'Minute ' + nx(S.x) + ': f = ' + n2(F.f(S.x)) + ', f′ = ' + n2(F.d1(S.x)) + ', f″ = ' + n2(F.d2(S.x)), 'Level: ' + LEVEL[lev(S.x)] + ' (amber ' + nx(S.amber) + ', red ' + nx(S.red) + ')', say(), 'Simulated educational data.'].join('\n');
+  let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (_) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch (_) {} a.remove(); }
+  b.textContent = ok ? 'Results copied' : 'Copy was blocked'; setTimeout(() => { b.textContent = 'Copy the results'; }, 1800);
+});
+soundButton($('#snd'));
+if (!(S.lo < S.hi)) { S.lo = 0; S.hi = 7; } if (!(S.amber < S.red)) { S.amber = 5; S.red = 8; }
+fill(); if (!apply(S.fn)) { S = Object.assign({}, DEF); fill(); apply(S.fn); }
+all(); onResize($('#c0'), paint);
+}
+</script>
+</body>
+</html>
